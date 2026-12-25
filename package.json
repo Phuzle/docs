@@ -7,12 +7,14 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "next build",
-    "dev": "next dev",
+    "build": "node scripts/collect-apps.mjs && next build",
+    "dev": "node scripts/collect-apps.mjs && next dev",
     "start": "next start",
-    "types:check": "fumadocs-mdx && next typegen && tsc --noEmit",
-    "postinstall": "fumadocs-mdx",
-    "lint": "eslint"
+    "types:check": "node scripts/collect-apps.mjs && fumadocs-mdx && next typegen && tsc --noEmit",
+    "postinstall": "fumadocs-mdx && node scripts/collect-apps.mjs",
+    "lint": "eslint",
+    "check": "node scripts/check.mjs",
+    "dev:with": "node scripts/dev-with.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -39,7 +41,12 @@
     "eslint": "^9.39.4",
     "eslint-config-next": "16.4.3",
     "postcss": "8.5.31",
+    "remark-gfm": "^4.0.1",
+    "remark-mdx": "^3.1.1",
+    "remark-parse": "^11.0.0",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.1.0"
   }
 }

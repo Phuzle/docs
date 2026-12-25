@@ -1,0 +1,194 @@
+name: Publish app docs
+
+# Called from an app's repo to publish its docs folder to content/docs/<slug>/ here, as one commit
+# on main (which deploys the site). See README.md, "Publishing from an app's repo".
+#
+#   jobs:
+#     docs:
+#       permissions: { contents: read }
+#       uses: Phuzle/docs/.github/workflows/publish.yml@<full commit SHA> # v1
+#       with: { slug: ferrybox, path: docs/site, version: "${{ github.ref_name }}" }
+#       secrets: { deploy-key: "${{ secrets.DOCS_DEPLOY_KEY }}" }
+#
+# Two jobs, so the deploy key never meets the app's pages or any installed package:
+#   prepare  no secrets. Copies the folder in, stamps the version, runs every check and the build,
+#            and hands the finished folder on as an artifact.
+#   push     the only job with the key. Runs git and nothing else: copies that folder over a fresh
+#            main, commits and pushes, retrying when another app published at the same moment.
+# With check-only: true (pull requests), only prepare runs and no secret is needed.
+
+on:
+  workflow_call:
+    inputs:
+      slug:
+        description: The app's folder in content/docs, as listed in content/sources.json.
+        type: string
+        required: true
+      path:
+        description: The docs folder in the app's repo, e.g. docs/site.
+        type: string
+        required: true
+      version:
+        description: Version to show (1.2.3 or v1.2.3). Prereleases and versions older than the published one are refused. Empty keeps the current one.
+        type: string
+        default: ""
+      check-only:
+        description: Only check; publish nothing. For pull requests.
+        type: boolean
+        default: false
+      edit-branch:
+        description: Branch of the app's repo that "Edit on GitHub" opens.
+        type: string
+        default: main
+      docs-branch:
+        description: Branch of Phuzle/docs to check against and push to. main deploys the site; use another branch (it must exist) to try a publish without deploying.
+        type: string
+        default: main
+      build:
+        description: Also build the whole site before publishing.
+        type: boolean
+        default: true
+    secrets:
+      deploy-key:
+        description: Private half of a deploy key with write access to Phuzle/docs. Not needed with check-only.
+        required: false
+
+permissions: {}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the app
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: app
+          persist-credentials: false
+
+      - name: Check out Phuzle/docs
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: Phuzle/docs
+          ref: ${{ inputs.docs-branch }}
+          path: site
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Install
+        working-directory: site
+        run: bun install --frozen-lockfile
+
+      - name: Copy and check the app's docs
+        working-directory: site
+        env:
+          SLUG: ${{ inputs.slug }}
+          SOURCE_DIR: ${{ github.workspace }}/app/${{ inputs.path }}
+          SOURCE_PATH: ${{ inputs.path }}
+          SOURCE_REPO: ${{ github.repository }}
+          SOURCE_REF: ${{ github.ref_name }}
+          SOURCE_SHA: ${{ github.sha }}
+          VERSION: ${{ inputs.version }}
+          EDIT_BRANCH: ${{ inputs.edit-branch }}
+          CHECK_ONLY: ${{ inputs.check-only }}
+          OUT: ${{ runner.temp }}/folder
+        run: node scripts/publish/prepare.mjs
+
+      - name: Type check
+        working-directory: site
+        run: bun run types:check
+
+      - name: Build the site
+        if: inputs.build
+        working-directory: site
+        run: bun run build
+
+      - name: Hand the folder to the push job
+        if: ${{ !inputs.check-only }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-${{ inputs.slug }}
+          path: ${{ runner.temp }}/folder
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  push:
+    needs: prepare
+    if: ${{ !inputs.check-only }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    concurrency:
+      group: docs-publish-${{ inputs.slug }}
+      cancel-in-progress: false
+    env:
+      SLUG: ${{ inputs.slug }}
+      SOURCE_REPO: ${{ github.repository }}
+      SOURCE_SHA: ${{ github.sha }}
+      SOURCE_REF: ${{ github.ref_name }}
+      VERSION: ${{ inputs.version }}
+      DOCS_BRANCH: ${{ inputs.docs-branch }}
+    steps:
+      - name: Deploy key is set
+        env:
+          HAS_KEY: ${{ secrets.deploy-key != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::The deploy-key secret is empty: pass secrets.DOCS_DEPLOY_KEY, or use check-only: true"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-${{ inputs.slug }}
+          path: ${{ runner.temp }}/folder
+
+      - name: Check out Phuzle/docs
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: Phuzle/docs
+          ref: ${{ inputs.docs-branch }}
+          path: site
+          ssh-key: ${{ secrets.deploy-key }}
+
+      - name: Commit and push
+        working-directory: site
+        env:
+          FOLDER: ${{ runner.temp }}/folder
+        run: |
+          set -euo pipefail
+          case "$SLUG" in (*[!a-z0-9-]*|""|-*) echo "::error::bad slug"; exit 1;; esac
+          case "$DOCS_BRANCH" in (*[!A-Za-z0-9._/-]*|""|-*|*..*) echo "::error::bad docs-branch"; exit 1;; esac
+          tag="${VERSION#v}"
+          label="${tag:+v$tag}"
+          msg="$SLUG docs: ${label:-$SOURCE_REF} ($SOURCE_REPO@${SOURCE_SHA:0:7})"
+          for attempt in 1 2 3 4 5; do
+            git fetch -q --depth 1 origin "$DOCS_BRANCH"
+            git reset -q --hard FETCH_HEAD
+            # The same list prepare checked, read again from the branch being pushed to.
+            allowed=$(node -e 'const s=require("./content/sources.json");process.stdout.write((s[process.argv[1]]||{}).repo||"")' "$SLUG")
+            if [ "${allowed,,}" != "${SOURCE_REPO,,}" ]; then
+              echo "::error::$SOURCE_REPO may not publish $SLUG (content/sources.json says '${allowed}')"
+              exit 1
+            fi
+            rm -rf "content/docs/$SLUG"
+            cp -R "$FOLDER" "content/docs/$SLUG"
+            git add -A "content/docs/$SLUG"
+            if git diff --cached --quiet; then
+              echo "Nothing changed: no commit."
+              exit 0
+            fi
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -q -m "$msg"
+            if git push -q origin "HEAD:refs/heads/$DOCS_BRANCH"; then
+              echo "Pushed: $msg"
+              exit 0
+            fi
+            echo "Push rejected (attempt $attempt): $DOCS_BRANCH moved, trying again."
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not push after 5 attempts"
+          exit 1

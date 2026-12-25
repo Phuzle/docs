@@ -1,0 +1,7 @@
+{
+  "name": "Messages",
+  "tagline": "A smart, local-first SMS app that sorts your texts, surfaces OTP codes, and tracks your spending — automatically.",
+  "status": "live",
+  "version": "0.0.1-beta.9",
+  "github": "https://github.com/phuzle/messages"
+}

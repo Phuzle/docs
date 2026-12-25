@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - name: Folder rules and links
+        run: bun run check
+      - name: Publish script
+        run: bun test scripts
+      - run: bun run types:check
+      - run: bun run lint
+      - run: bun run build
+
+  # Folders with a .source.json are published from their app's repo, and the next publish
+  # replaces them whole. Edits made here would be lost, so make them in that repo instead.
+  published-folders:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No hand edits to published folders
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bad=0
+          for slug in $(git diff --name-only "$BASE"...HEAD -- content/docs | cut -d/ -f3 | sort -u); do
+            if git cat-file -e "$BASE:content/docs/$slug/.source.json" 2>/dev/null || [ -f "content/docs/$slug/.source.json" ]; then
+              repo=$(git show "$BASE:content/docs/$slug/.source.json" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).repo)}catch{process.stdout.write("its own repo")}})')
+              echo "::error::content/docs/$slug is published from $repo. Edit it there; the next publish would undo changes made here."
+              bad=1
+            fi
+          done
+          exit $bad

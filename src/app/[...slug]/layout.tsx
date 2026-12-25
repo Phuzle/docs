@@ -4,7 +4,7 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { baseOptions } from '@/lib/layout.shared';
 import { apps } from '@/lib/apps';
 
-// Maps each app's icon (see src/lib/apps.ts) onto its root-folder tab in the sidebar switcher —
+// Maps each app's icon (content/docs/<slug>/icon.png, via src/lib/apps.ts) onto its root-folder tab in the sidebar switcher —
 // apps without an icon just keep Fumadocs' default (no icon), nothing else needs to change here
 // when a new app is added.
 const iconByUrl = new Map(apps.filter((app) => app.icon).map((app) => [`/${app.slug}`, app.icon!]));

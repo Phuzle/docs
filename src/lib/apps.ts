@@ -1,47 +1,37 @@
+import type { StaticImageData } from 'next/image';
+import { generatedApps } from './apps.generated';
+
 /**
- * Registry of every app/package with docs on this site — the home page renders one card per
- * entry here. Add a new app by adding an entry here and a root folder (`root: true` in its
- * meta.json) under content/docs/<slug>/ — nothing else needs to change for it to show up.
+ * Every app with docs on this site, one per folder in content/docs/. The home page renders a card
+ * for each. The entries come from each folder's app.json (and icon.png), collected by
+ * scripts/collect-apps.mjs — add an app by adding its folder, not by editing code.
  */
 export interface AppEntry {
   slug: string;
   name: string;
   tagline: string;
-  status: "live" | "in-development" | "planned";
-  /** Path under /public, e.g. '/icons/messages.png'. Omit to fall back to no icon. */
-  icon?: string;
+  status: 'live' | 'in-development' | 'planned';
+  icon?: StaticImageData;
   version?: string;
-  github?: `https://github.com/phuzle/${string}`;
+  github?: string;
+  /** SPDX id, shown under pages published from the app's own repo. */
+  license?: string;
+  /** Set when the folder is published from the app's own repo (its .source.json). */
+  source?: AppSource;
 }
 
-export const apps: AppEntry[] = [
-  {
-    slug: "messages",
-    name: "Messages",
-    tagline:
-      "A smart, local-first SMS app that sorts your texts, surfaces OTP codes, and tracks your spending — automatically.",
-    status: "live",
-    icon: "/icons/messages.png",
-    version: "0.0.1-beta.9",
-    github: "https://github.com/phuzle/messages",
-  },
-  {
-    slug: "permit",
-    name: "Permit",
-    tagline:
-      "A universal, strictly-typed RBAC + ABAC authorization engine for TypeScript — one blueprint, full type inference, hierarchical multi-tenant scopes, and a client/server bridge.",
-    status: "in-development",
-    version: "0.0.1",
-    github: "https://github.com/phuzle/permit",
-  },
-  {
-    slug: "relay",
-    name: "Relay",
-    tagline:
-      "Push notifications for developers — end-to-end encrypted, actionable, with no app to build.",
-    status: "in-development",
-    icon: "/icons/relay.png",
-    version: "0.0.1",
-    github: "https://github.com/phuzle/relay",
-  },
-];
+/** Written by the publish workflow (.github/workflows/publish.yml) into content/docs/<slug>/.source.json. */
+export interface AppSource {
+  /** owner/name of the app's repo, e.g. Phuzle/ferrybox. */
+  repo: string;
+  /** Folder in that repo the docs come from, e.g. docs/site. */
+  path: string;
+  /** Branch "Edit on GitHub" opens. */
+  branch: string;
+  /** Tag or branch that was published, and its commit. */
+  ref: string;
+  sha: string;
+  version?: string;
+}
+
+export const apps: AppEntry[] = generatedApps as AppEntry[];

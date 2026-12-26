@@ -1,3 +1,8 @@
 {
-  "ferrybox": { "repo": "Phuzle/ferrybox" }
+  "ferrybox": {
+    "repo": "Phuzle/ferrybox"
+  },
+  "relay": {
+    "repo": "Phuzle/relay"
+  }
 }

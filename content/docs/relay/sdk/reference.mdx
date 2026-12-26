@@ -89,33 +89,6 @@ It throws `no_recipients` when nobody has paired to the topic yet.
 | `relay.devices(topic)` | `TopicDevice[]`: `id`, `nickname`, `name`, `model`, `platform`, `appVersion`, `lastSeenAt`, `subscribedAt` (never keys or tokens) | a key allowed to send to that topic |
 | `relay.topic(name)` | a handle with `send(message)` (topic filled in), `devices()` and `subscribe(options)` | none |
 
-## Watches
-
-A watch is a sealed message Relay sends once if you stop checking in. Guide: [Watches](/relay/sdk/watches).
-
-| Method | Returns | Notes |
-|---|---|---|
-| `relay.watch(topic, name, options)` | a `Watch` | Seals the message for the topic's phones and stores it. `options`: `silentAfterSeconds` (120 to 86400, required), `title` (required) and the `send()` fields `body`, `priority`, `tags`, `icon`, `image`, `url`, `group`, `actions`, `ttlSeconds`. Scheduling, repeat, escalation and idempotency are not offered. `name`: 1 to 64 of `a-z 0-9 . _ -`; using it again replaces the watch. Counts as a check-in. Needs a key allowed to send to the topic. |
-| `watch.ping()` | `{ fired, firedAt, resealed }` | A free check-in. Seals again by itself (`resealed: true`) when the topic's phones changed. After the watch fired, `fired` is `true` and nothing is re-armed. |
-| `watch.rearm()` | | Seals and stores the watch again; re-arms a fired one. |
-| `watch.stop()` | | Removes the watch without sending (also when it is already gone). |
-| `relay.watches(topic)` | `{ name, silentAfterSeconds, lastPingAt, firedAt }[]` | |
-| `relay.pingWatch(topic, name)`, `relay.putWatch(topic, name, options)`, `relay.deleteWatch(topic, name)` | | The same calls without the `Watch` handle. `ping` throws `watch_not_found` (404) when it doesn't exist. |
-
-## Keys for your servers
-
-| Method | Returns | Notes |
-|---|---|---|
-| `relay.createKey({ name, topic, expiresInDays? })` | `{ key, token }` | Needs **Can make keys for its servers** (`keys:create`) on the key. The new key can send to exactly `topic` (one this key can send to), can't make keys, and never outlives this key. `token` is shown once. |
-| `relay.keys()` | `ChildKey[]`: `id`, `name`, `prefix`, `last4`, `scopes`, `expiresAt`, `lastUsedAt`, `createdAt` | The keys this key made. |
-| `relay.revokeKey(id)` | | Revoke one of them. |
-
-Guide: [Enrol a fleet of servers](/relay/sdk/fleets).
-
-## Was it seen?
-
-`relay.status(messageId)` → `{ messageId, acceptedAt, delivered, failed, acknowledgedAt }`. `delivered` and `failed` are counts of phones (a phone that failed and later received it counts as delivered); `acknowledgedAt` is when a phone acknowledged it, or `null`. It works for messages sent by this key or a key it made, and throws `not_found` (404) for anything else, for messages sent before Relay recorded the key, and for messages older than your plan's history.
-
 ## `subscribe`
 
 `relay.subscribe(topic, options)` (or `relay.topic(topic).subscribe(options)`) receives a topic's events, see [Relay Streams](/relay/streams).

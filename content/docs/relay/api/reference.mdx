@@ -71,33 +71,6 @@ Queue an encrypted message. Needs `trigger`. Responds `202`.
 
 Last resort, server-side encryption. Fields and errors are on the [Trigger API](/relay/api#post-v1triggerpush-last-resort) page.
 
-## Watches
-
-A watch is a message you sealed in advance and Relay sends once if you stop checking in ([guide](/relay/sdk/watches)). All routes need a key that may send to `{topic}` (the full topic name); `{name}` is 1 to 64 of `a-z 0-9 . _ -`. The key that made a watch (or a rotation of it) may change it; another key gets `403 scope_denied`.
-
-| Endpoint | |
-|---|---|
-| `PUT /v1/trigger/topics/{topic}/watches/{name}` | Create or replace; counts as a check-in. Body `{ silentAfterSeconds` (120 to 86400)`, messageId` (a new ULID)`, priority, ttlSeconds, envelopes[] }`, the envelopes sealed like a [trigger](#post-v1trigger) with that `messageId` (leave `ts` out). `200` → `{ name, silentAfterSeconds, keysetVersion, rejected, missing }`. `409 message_id_used`, `403 watch_limit` (plan). |
-| `POST …/watches/{name}/ping` | Check in. `200` → `{ keysetVersion, fired, firedAt }`. `404 watch_not_found`. Compare `keysetVersion` with the one you sealed for: if different, `PUT` again. At most 10 a minute per watch. |
-| `GET …/watches` | `200` → `{ data: [{ name, silentAfterSeconds, lastPingAt, firedAt }] }`. |
-| `DELETE …/watches/{name}` | `204`, also when it is already gone. Nothing is sent. |
-
-Check-ins aren't counted as messages. A watch that fires is one message and goes out even at the daily limit. Silence is counted from the later of your last check-in and the time Relay has been up without a break.
-
-## Keys for your servers
-
-A key with **Can make keys for its servers** (`keys:create`, only next to a send permission) can enrol servers without a person copying secrets. Each key it makes can send to exactly one topic that the parent can send to, cannot make keys itself, never outlives the parent, and counts towards your plan's key limit.
-
-| Endpoint | |
-|---|---|
-| `POST /v1/trigger/keys` | Body `{ name, topic, expiresInDays? }` (`topic` is the full name). `201` → `{ key, token }`; the secret is shown once. `403 scope_denied` (no permission, or a topic the parent can't send to), `403 api_key_limit`; 20 an hour per parent key. |
-| `GET /v1/trigger/keys` | `{ data: [{ id, name, prefix, last4, scopes, expiresAt, lastUsedAt, createdAt }] }`: the keys this key made. |
-| `DELETE /v1/trigger/keys/{id}` | Revoke one of them (`204`; `404` for any other key). Revoking the parent revokes all of its keys; rotating the parent moves them to the new key. |
-
-## Was it seen?
-
-`GET /v1/trigger/messages/{id}` → `{ messageId, acceptedAt, delivered, failed, acknowledgedAt }`. Counts of phones only, never which phone or any content. Works for messages sent by the same key, by a key it made, or by an earlier version of the key (rotation). Anything else is `404`, as are messages sent before this was recorded and messages older than your plan's history.
-
 ## Topics and devices
 
 | Endpoint | Needs | |

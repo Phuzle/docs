@@ -46,7 +46,6 @@ Sign in through the browser. It prints a code and a link and waits for you to pr
 | `--send all\|<topic>,…` | Pre-select which topics the key may send to. |
 | `--receive all\|<topic>,…` | Pre-select which topics it may receive events from. |
 | `--create-topics` | Pre-select **Can create topics**. |
-| `--create-keys` | Pre-select **Can make keys for its servers**. |
 
 These only pre-fill the page; you still choose there. Only an organisation admin or owner can approve. The code expires after 10 minutes. The key is stored in `~/.relay/credentials.json` per API URL.
 
@@ -111,31 +110,6 @@ Anything over the [limits](/relay/sdk/reference#relaysendmessage) fails before s
 ## `relay devices`
 
 `relay devices --topic <org-topic> [--json]`: the phones receiving a topic (nickname, model, platform, app version, last seen). The key must be allowed to send to the topic.
-
-## `relay watch`
-
-Have Relay notify a topic if this machine stops checking in. See [Watches](/relay/sdk/watches).
-
-| Form | |
-|---|---|
-| `relay watch set <name> --topic <org-topic> --silent-after <duration> --title <text> […]` | Create or replace the watch (counts as a check-in). `--silent-after` 2m to 24h. Also takes `--body --priority --url --image --icon --tag --group --ttl --action --link`, as for [`relay send`](#relay-send). |
-| `relay watch ping <name> --topic <org-topic>` | Check in. Says so when the watch had already fired (run `set` again to re-arm). Exits 1 if the watch doesn't exist. |
-| `relay watch list --topic <org-topic> [--json]` | Name, silence limit, last check-in, `ok` or `FIRED`. |
-| `relay watch rm <name> --topic <org-topic>` | Remove without sending. |
-
-## `relay keys`
-
-Make send-only keys for your servers. Needs a key with **Can make keys for its servers** (`relay login --create-keys`). See [Enrol a fleet of servers](/relay/sdk/fleets).
-
-| Form | |
-|---|---|
-| `relay keys make <name> --topic <org-topic> [--expires <days>]` | Make a key that can send to that one topic. The secret is printed alone on stdout, and shown only once (`KEY=$(relay keys make prod-1 --topic acme-alerts)`). `--expires` is capped at this key's own expiry. |
-| `relay keys list [--json]` | The keys this key made. |
-| `relay keys rm <id>` | Revoke one. |
-
-## `relay status`
-
-`relay status <message-id> [--json]`: how many phones received a message this key (or a key it made) sent, how many couldn't be reached, and when it was acknowledged. Exits 1 with `not_found` for anything else.
 
 ## `relay key`
 

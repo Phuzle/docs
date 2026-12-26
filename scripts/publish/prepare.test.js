@@ -1,7 +1,8 @@
-// bun test scripts — runs prepare.mjs the way publish.yml does, against a copy of this repo's content.
+// bun test scripts — runs prepare.mjs the way publish.yml does, against a made-up site. It holds one
+// other app and no Ferrybox, so what is really published in content/docs can't change the results.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -14,21 +15,23 @@ function page(title, body = 'Text.') {
   return `---\ntitle: ${title}\ndescription: ${title}.\n---\n\n${body}\n`;
 }
 
+function writeFolder(dir, files) {
+  rmSync(dir, { recursive: true, force: true });
+  for (const [name, text] of Object.entries(files)) {
+    if (text === null) continue;
+    mkdirSync(join(dir, name, '..'), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+}
+
 function appFolder(files = {}) {
-  rmSync(app, { recursive: true, force: true });
-  mkdirSync(app, { recursive: true });
-  const all = {
+  writeFolder(app, {
     'meta.json': JSON.stringify({ title: 'Ferrybox', root: true, pages: ['index', 'install'] }),
     'app.json': JSON.stringify({ name: 'Ferrybox', tagline: 'Keys, hosts and backups.', status: 'in-development', license: 'AGPL-3.0' }),
     'index.md': page('Ferrybox', 'See [install](/ferrybox/install) and [Relay](/relay).'),
     'install.mdx': page('Install', '<Callout type="info">brew install phuzle/tap/ferrybox</Callout>'),
     ...files,
-  };
-  for (const [name, text] of Object.entries(all)) {
-    if (text === null) continue;
-    mkdirSync(join(app, name, '..'), { recursive: true });
-    writeFileSync(join(app, name), text);
-  }
+  });
 }
 
 function prepare(env = {}) {
@@ -57,9 +60,11 @@ beforeEach(() => {
   const tmp = mkdtempSync(join(tmpdir(), 'docs-publish-'));
   site = join(tmp, 'site');
   app = join(tmp, 'app');
-  mkdirSync(site);
-  cpSync(join(ROOT, 'content'), join(site, 'content'), { recursive: true });
-  cpSync(join(ROOT, 'public'), join(site, 'public'), { recursive: true });
+  writeFolder(join(site, 'content/docs/relay'), {
+    'meta.json': JSON.stringify({ title: 'Relay', root: true }),
+    'app.json': JSON.stringify({ name: 'Relay', tagline: 'Another app.', status: 'live' }),
+    'index.md': page('Relay'),
+  });
   writeFileSync(join(site, 'content/sources.json'), JSON.stringify({ ferrybox: { repo: 'Phuzle/ferrybox' } }));
   appFolder();
 });

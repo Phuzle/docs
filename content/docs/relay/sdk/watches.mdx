@@ -1,0 +1,54 @@
+---
+title: "Watches: be told when a server goes silent"
+description: Seal an alert in advance and have Relay send it if your program stops checking in.
+---
+
+A crashed server can't send its own alert. A **watch** solves that: the program seals a message
+**now** and hands the sealed copy to Relay, then checks in every so often. If the check-ins stop for
+longer than you chose, Relay sends the message, once, to the topic's phones.
+
+Relay can't read the message. It was sealed on your machine with the phones' keys, exactly like a
+normal `send()`, and Relay only keeps the ciphertext until the watch fires or ends.
+
+## Make one and keep it alive
+
+```ts
+import { Relay } from "@phuzle/relay";
+
+const relay = Relay.fromEnv();
+const watch = await relay.watch("acme-alerts", "prod-1", {
+  silentAfterSeconds: 300,          // 120 to 86400
+  title: "prod-1 went silent",
+  body: "No check-in for 5 minutes",
+  priority: "urgent",
+});
+setInterval(() => watch.ping(), 60_000);   // once a minute is plenty
+```
+```bash
+relay watch set prod-1 --topic acme-alerts --silent-after 5m --title "prod-1 went silent" --priority urgent
+relay watch ping prod-1 --topic acme-alerts        # from cron, a systemd timer, a health script…
+```
+
+`watch()` (and `relay watch set`) creates or replaces the watch and counts as a check-in. `ping()` is the
+cheap check-in: it costs nothing against your plan and doesn't appear in the message list.
+
+## What the SDK does for you
+
+- **New phones:** when someone pairs a phone to the topic, the next `ping()` notices and seals the message again for the new set (`resealed: true`).
+- **After it fired:** `ping()` returns `{ fired: true, firedAt }` and does **not** re-arm. Send your own "it's back" message if you want one, then call `watch.rearm()` (or `relay watch set` again).
+- **Remove it without sending anything:** `watch.stop()` / `relay watch rm`.
+
+Other methods: `relay.watches(topic)` lists them (`name`, `silentAfterSeconds`, `lastPingAt`, `firedAt`).
+
+## Rules worth knowing
+
+- **Relay's own downtime isn't your server's silence.** Silence is counted from the later of your last check-in and the moment Relay has been up without a break, so a Relay deploy never makes every server look dead.
+- **Sent once.** Two workers can't both send it, and it stays "fired" until you re-arm.
+- **Nothing is sent** while the platform has triggers paused or the organisation is suspended.
+- **Counts as one message** when it fires, even if the day's limit is already used. Check-ins are free.
+- **Who may touch it:** the key that made it (and a rotation of that key). Another key gets `403 scope_denied`; admins can list and remove watches in the console under the topic's **Watches** page.
+- **They end quietly** when the key is revoked or expires, or the topic is archived or deleted.
+- **Limits:** Free 5, Pro 50, Team 500 watches per organisation; 10 check-ins a minute per watch.
+- **The message has no sender time.** The phone shows when it arrived.
+
+See the [API reference](/relay/api/reference) for the HTTP routes.

@@ -3,6 +3,8 @@
   "pages": [
     "index",
     "reference",
-    "on-call"
+    "on-call",
+    "watches",
+    "fleets"
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "name": "Ferrybox",
+  "tagline": "SSH keys, hosts, tunnels, AWS sign-ins and backups, on your own computer.",
+  "status": "in-development",
+  "github": "https://github.com/Phuzle/ferrybox",
+  "license": "AGPL-3.0",
+  "version": "0.4.0"
+}

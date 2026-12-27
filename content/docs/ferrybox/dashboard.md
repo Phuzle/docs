@@ -21,14 +21,16 @@ You stay signed in for 7 days after your last visit, and 30 days at most.
 
 | Part | Pages |
 | --- | --- |
+| Alerts | [Now](dashboard:/alerts/now), [Earlier](dashboard:/alerts/earlier), [Rules](dashboard:/alerts/rules), [Channels](dashboard:/alerts/channels) |
 | Keys | [Keys](dashboard:/keys) |
-| SSH | [Hosts](dashboard:/ssh/hosts) |
-| Tunnels | [Tunnels](dashboard:/tunnels) |
-| Sync | [Apps](dashboard:/sync/apps), [Connections](dashboard:/sync/connections), [Runs](dashboard:/sync/runs), [Snapshots](dashboard:/sync/snapshots), [Tasks](dashboard:/sync/tasks), [Integrity](dashboard:/sync/integrity), [Test restores](dashboard:/sync/tests), [Storage](dashboard:/sync/storage) |
-| Docker | [Overview](dashboard:/docker/overview), [Containers](dashboard:/docker/containers), [Cleanup](dashboard:/docker/cleanup), [Colima](dashboard:/docker/colima) |
+| SSH | [Hosts](dashboard:/ssh/hosts), [Tunnels](dashboard:/tunnels), and your hosts by name |
+| Sync | [Apps](dashboard:/sync/apps), [Snapshots](dashboard:/sync/snapshots), [Connections](dashboard:/sync/connections), [Runs](dashboard:/sync/runs), [Tasks](dashboard:/sync/tasks), [Integrity](dashboard:/sync/integrity), [Test restores](dashboard:/sync/tests), [Storage](dashboard:/sync/storage) |
+| Docker | [Overview](dashboard:/docker/overview), [Containers](dashboard:/docker/containers), [Automation](dashboard:/docker/rules), [Cleanup](dashboard:/docker/cleanup), [Colima](dashboard:/docker/colima) |
 | AWS | [SSO](dashboard:/aws/sso), [Sessions](dashboard:/aws/sessions), [Databases](dashboard:/aws/databases), [Clusters](dashboard:/aws/clusters) |
 
-Click a part's name to put its pages away, and again to bring them back. The page you are on stays in view, and this browser remembers which parts are closed.
+Each part is an icon at the left edge, with Home above them, and [Timeline](dashboard:/timeline) and [Settings](dashboard:/settings) below. Point at an icon to see its name. A part with more than one page lists them in a panel beside the icons, and its icon takes you back to the page you were on last.
+
+Click the icon of the part you are in to close the panel, and again to open it. While it is closed, pointing at an icon shows the pages of that part. On a phone the button at the top left opens the parts, and a tap on one shows its pages.
 
 What the words of Sync mean is in [Sync](sync/overview.md#words).
 
@@ -73,7 +75,9 @@ Activity is **now**, Timeline is **before**.
 
 ## Notifications
 
-The bell collects what you should know. In [Settings, Notifications](dashboard:/settings/notifications) you choose for each event: **Off**, **In-app** (only in the bell) or **Alert** (also on your desktop). **Reset** puts one back to normal.
+The bell collects what you should know. In [Settings, Notifications](dashboard:/settings/notifications) you choose for each event: **Off**, **In-app** (only in the bell) or **Alert** (also on your desktop). **Reset** puts one back to normal. To be told on your phone, in Slack or by email, see [Alerts](alerts.md).
+
+On a Mac, a click on a notification uses the dashboard tab that you have open. It opens a new tab only if there is none, or if you are busy in it: a dialog is open, or you typed something there. The first time, macOS asks if ferrybox may control your browser. ferrybox uses this only to find its own tab and bring it to the front. If you say no, each click opens a new tab; you can change it in System Settings, **Privacy & Security**, **Automation**. This works in Chrome, Edge, Brave, Vivaldi, Chromium and Safari, when it is your default browser.
 
 ## Questions from ssh
 

@@ -2,6 +2,9 @@
   "ferrybox": {
     "repo": "Phuzle/ferrybox"
   },
+  "macrec": {
+    "repo": "Phuzle/MacRec"
+  },
   "relay": {
     "repo": "Phuzle/relay"
   }

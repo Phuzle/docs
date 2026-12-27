@@ -1,0 +1,7 @@
+{
+  "title": "Uploads",
+  "pages": [
+    "s3",
+    "google-drive"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "title": "MacRec",
+  "root": true,
+  "description": "A menu-bar screen recorder for macOS with clean audio, auto-zoom and share links.",
+  "pages": [
+    "index",
+    "install",
+    "quick-start",
+    "recording",
+    "library",
+    "processing",
+    "uploads",
+    "settings",
+    "troubleshooting",
+    "building"
+  ]
+}

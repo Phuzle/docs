@@ -63,7 +63,8 @@ The menu-bar icon shows what MacRec is doing:
 If something stops MacRec from recording, the menu says so in a grey line with a warning sign:
 
 - **Screen Recording access is off**, **Microphone access is off** or **Camera access is off**. Click **Fix…** below it to open that page of System Settings.
-- The error from the last recording, such as a full disk. **Dismiss** hides it.
+- The error from the last recording. **Dismiss** hides it.
+- When the disk is low, a line under **Record** says how long the space would last for a recording of this display. **Free up space** opens [Settings › Storage](settings.md#storage).
 
 ## Shortcuts
 
@@ -99,12 +100,30 @@ After you start, a 3-second countdown runs in the HUD, so you can get ready. Pre
 While you record, a small bar floats on the screen with:
 
 - a red dot (orange while paused) and the time
-- your mic level. It is dimmed when the mic is off, and shows a warning sign when the mic has been silent for 10 seconds or is clipping. Hover over it to see which.
+- your mic level
+- the microphone and camera buttons, which switch them during the recording. A slashed icon means it's off; hover over a button to see which device is in use.
 - pause or resume, and stop
+- a status line under these, only when there's something to show:
+  - a speaker icon while system audio is recorded;
+  - a warning sign with the reason when the mic has been silent for 10 seconds or is clipping;
+  - how the export while recording is doing;
+  - how much recording time is left when the disk is low.
 
 The HUD is never in the recording. It starts at the top of the screen, just below the menu bar. Drag it where you want it, and MacRec remembers the place. It stays clear of the menu bar and the Dock.
 
 While you record, the web UI also shows a bar at the top of every page, with the time and pause, resume and stop.
+
+## When the disk fills up
+
+MacRec checks the free space every 5 seconds while you record, and keeps some back (at least 1 GB) so the recording, its export and its transcript can be finished.
+
+| Space left | What happens |
+| --- | --- |
+| Under 15 minutes, or under 5 GB free | The HUD shows the time left in amber (or the free space, in the first seconds before MacRec knows the rate), and a notification says so. |
+| Under 5 minutes | The HUD counts down in red, and a second notification comes. The web UI says it too. |
+| Under 1 minute | MacRec stops and saves the recording, and tells you. If there isn't room to export it, the export and the transcript wait: free up space, then export it from the library. An automatic upload still goes ahead. |
+
+Record doesn't start when there isn't room to finish a recording. When you aren't recording, MacRec tells you at most once a day when less than 5 GB are free. These warnings come even when **Notify when done** is off.
 
 ## Pause
 

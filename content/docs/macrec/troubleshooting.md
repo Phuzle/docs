@@ -17,7 +17,7 @@ Common causes:
 | Error or log line | What to do |
 | --- | --- |
 | `ffmpeg not found` | Run `brew install ffmpeg`, then **Retry**. |
-| `Input contains (near) NaN/+-Inf` | RNNoise produced invalid audio. MacRec normally retries without it by itself; if not, click **Retry without RNNoise**, and consider turning RNNoise off. See [RNNoise](processing.md#rnnoise-experimental). |
+| `Input contains (near) NaN/+-Inf` | RNNoise produced invalid audio. This should no longer happen, since MacRec clears it after the filter; if it does, MacRec retries without RNNoise by itself; if not, click **Retry without RNNoise**, and consider turning RNNoise off. See [RNNoise](processing.md#rnnoise-experimental). |
 | `Interrupted` | MacRec quit while it was processing, uploading or downloading. Click **Retry**. |
 | `Could not extract audio for echo cancellation` | The raw recording's audio tracks can't be read. Turn off **Remove speaker echo** in Settings › Audio and retry. |
 | `No space left on device` | Free some disk space, then retry. |

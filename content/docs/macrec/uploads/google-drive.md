@@ -43,6 +43,12 @@ After an upload, MacRec copies the Drive link, if **Copy link after upload** is 
 
 Recordings that are only in Drive still play in the library: MacRec streams them from Drive.
 
+## When Google Drive is full
+
+Before each upload, MacRec checks that the video and its caption files fit in your Drive storage. When they don't, it doesn't start, and the recording says so: "Google Drive is full: 1.2 GB free, this recording needs 3.4 GB." If Drive runs out part-way through, you get the same message. The recording stays on this Mac, and any other destination, such as S3, still gets its copy. When this happens to an automatic upload, a notification tells you.
+
+**Storage** in Settings turns amber when Drive is almost full and red when the next recording wouldn't fit. To make room, **Free up space** in [Settings › Storage](../settings.md#storage) can delete the Drive copies of recordings that are still on this Mac. It never offers a recording whose only copy is in Drive. MacRec deletes these files for good, without moving them to Drive's trash, so the space comes back at once. Then upload again from the library.
+
 ## Sign out
 
 Click **Sign out** next to **Account** in Settings › Uploads. To remove MacRec's access completely, also remove it in your Google account under **Security › Your connections to third-party apps & services**.

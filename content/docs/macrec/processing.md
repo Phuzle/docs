@@ -57,12 +57,14 @@ When both tracks are there, the system audio is turned down while you speak, so 
 
 ## RNNoise (experimental)
 
-RNNoise is a stronger noise filter for speech. MacRec includes a model for it, but it is **off by default**: with some recordings it makes ffmpeg fail with an error like `Input contains (near) NaN/+-Inf`.
+RNNoise is a stronger noise filter for speech. MacRec includes a model for it. It is **off by default** while it's experimental.
+
+Earlier versions often failed with RNNoise on, with an error like `Input contains (near) NaN/+-Inf`. The cause was ffmpeg's RNNoise filter: it outputs invalid audio for the last 10 ms of a recording that doesn't end exactly on one of its 10 ms blocks. MacRec now replaces that invalid audio with silence right after the filter.
 
 To try it, turn on **RNNoise (experimental)** in [Settings › Audio](settings.md#audio). It needs **Clean up my voice** on.
 
 - MacRec uses the model it ships with. To use another one, set **RNNoise model** to the path of an `.rnnn` file.
-- If the export fails with RNNoise and the log mentions `NaN`, MacRec exports the recording again once without it, and adds the note "RNNoise skipped: it produced invalid audio".
+- If an export still fails with RNNoise and the log mentions `NaN`, MacRec stops it at once and exports the recording again without it, and adds the note "RNNoise skipped: it produced invalid audio".
 - On a failed recording, **Retry without RNNoise** exports it once with RNNoise off, whatever the setting says.
 
 ## Loudness and silence
@@ -87,7 +89,28 @@ A recording with only one of the two always has one track.
 | **Web** | Up to 1440p, H.264, starts playing before it is fully loaded | Web pages and video sites |
 | **Archive** | Full resolution, HEVC 10-bit, high quality | Keeping an original |
 
-Profiles never make a video larger than it was recorded. Audio is AAC at 192 kbit/s in every profile. Set the default in [Settings › Export](settings.md#export), or choose a profile for one export on the recording's page in the library.
+Share and Web use x264, or the Mac's media engine with **Encode with the media engine** in [Settings › Export](settings.md#export) (less CPU, bigger files). Profiles never make a video larger than it was recorded. Audio is AAC at 192 kbit/s in every profile. Set the default in [Settings › Export](settings.md#export), or choose a profile for one export on the recording's page in the library.
+
+## Export while recording
+
+With **Export while recording** on (Settings › Export), MacRec encodes the video in pieces while you record, about 12 seconds behind. When you stop, only the last part is left to encode. The pieces are joined without encoding them again, and the sound is cleaned and mixed over the whole recording as usual. On a 107-second Retina recording, the export after stopping took 8.7 seconds instead of 20.
+
+It works only when the Mac has room for it. A piece waits while any of these is true, and MacRec tries again 10 seconds later:
+
+- the recording dropped frames (a piece being encoded then is stopped and done later)
+- the Mac is busy (over 60% of the processor), hot, or low on memory
+- Low Power Mode is on, or the Mac is on battery with **Only on power** on
+- disk space is low
+
+The HUD and the web UI say **Exporting as you go**, or **Export waiting** and why.
+
+With **Trim long silences** on, the pauses are cut from the pieces without encoding them again: inside each part that's kept, the video is copied in 2-second blocks, and only the frames at its two edges (under 2 seconds each) are encoded again, from the raw capture. The cuts are exact to the frame, the sound is cut to the same frames, and the captions move with them.
+
+This pays off when the kept parts are long enough to hold whole blocks. With many short parts, most of what's kept would be encoded again anyway. When less than a third of it could be copied, a full export is just as fast, so MacRec does that instead and doesn't finish the pieces.
+
+MacRec exports the usual way, from the whole recording, when the pieces can't be used: when you changed the export settings while recording, a piece is missing, the recording was recovered after a crash, the cuts wouldn't save time, or they didn't work out. `process.log` says why. Exporting again later, with another profile or a trim, always starts from the raw capture. The pieces are deleted after the export.
+
+For now it isn't used with **Auto-zoom** on, which renders the whole video after recording.
 
 ## Trim
 
